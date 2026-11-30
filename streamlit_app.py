@@ -1,4 +1,5 @@
 import io
+import json
 
 import pandas as pd
 import plotly.express as px
@@ -264,13 +265,22 @@ with a_lin:
     st.json({"sha256_dados": hash_dados, "sha256_arquivo": h, "seed": dados.SEED, "teste": teste, "amostra": n, **linhagem.ambiente()})
 
     st.subheader("Registro de experimentos")
-    exps = [dict(base=base.nome, hash_dados=hash_dados, modelo=k, features=features, removidas=bloqueadas + removidas,
+    exps = [dict(base=base.nome, hash_dados=dados.hash_df(df), amostra=n, modelo=k, features=features, removidas=bloqueadas + removidas,
                  politica=politica, parametros=r.pipeline.named_steps["modelo"].get_params(), seed=dados.SEED,
                  teste=teste, metricas=r.metricas) for k, r in res.items()]
-    if st.button("Registrar esta rodada", type="primary"):
-        linhagem.registrar(exps, PASTA)
+    if nome_base == ENVIAR:
+        st.info("Rodadas de CSV enviado não são gravadas no registro. Ele é compartilhado e outros visitantes "
+                "veriam o nome do arquivo e as colunas. Baixe a rodada para guardar.")
+        st.download_button("Baixar esta rodada (.json)", json.dumps(exps, ensure_ascii=False, indent=1, default=str),
+                           "rodada.json")
+    elif st.button("Registrar esta rodada", type="primary"):
+        antes = len(linhagem.ler(PASTA))
+        gravou = len(linhagem.registrar(exps, PASTA)) > antes
         linhagem.exportar(PASTA)
-        st.success(f"Rodada registrada em experimentos/{VERSAO}.")
+        if gravou:
+            st.success(f"Rodada registrada em experimentos/{VERSAO}.")
+        else:
+            st.info("Essa configuração já estava registrada. Nada foi duplicado.")
     regs = linhagem.ler(PASTA)
     if regs:
         t = linhagem.tabela(regs)
@@ -280,7 +290,7 @@ with a_lin:
         c1.download_button("Baixar registro (.csv)", t.to_csv(index=False).encode("utf-8-sig"), "registro_experimentos.csv")
         arq_json = PASTA / linhagem.ARQUIVO
         c2.download_button("Baixar registro (.json)", arq_json.read_bytes(), linhagem.ARQUIVO)
-    else:
+    elif nome_base != ENVIAR:
         st.info("Nenhum experimento registrado ainda. Use o botão acima.")
 
 with a_mon:

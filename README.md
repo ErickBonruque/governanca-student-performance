@@ -20,6 +20,8 @@ Testes com `pip install pytest` e `pytest`.
 
 O disco do Community Cloud é temporário. Depois de registrar uma rodada no app publicado, baixe o CSV ou o JSON na aba Linhagem.
 
+Rodadas de um CSV enviado não são gravadas no registro, porque ele é compartilhado entre os visitantes. Elas podem ser baixadas em JSON.
+
 ## Estrutura
 | Caminho | Conteúdo |
 |---|---|
