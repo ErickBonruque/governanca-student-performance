@@ -29,6 +29,10 @@ O disco do Community Cloud é temporário. Depois de registrar uma rodada no app
 | `docs/` | Dicionário, ficha de proveniência, log de incidentes, Model Card e RIPD |
 | `dados/` | `student-mat.csv` e o dicionário original `student.txt` |
 | `tests/` | Testes automatizados |
+| `Lab7_Governanca_Erick_Bonruque.ipynb` | Notebook executado com as análises |
+| `relatorio/` | Relatório em LaTeX e PDF |
+| `apresentacao/` | Slides do pedido ao comitê |
+| `evidencias/` | Capturas das telas do app |
 
 ## Dados
 Cortez, P. e Silva, A. (2008). Using Data Mining to Predict Secondary School Student Performance. FUBUTEC 2008, p. 5 a 12. UCI Machine Learning Repository, DOI 10.24432/C5TG7T, licença CC BY 4.0.
