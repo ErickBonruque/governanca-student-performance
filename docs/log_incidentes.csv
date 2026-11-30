@@ -1,0 +1,8 @@
+﻿id,dimensao,gravidade,problema,evidencia,decisao,responsavel
+INC-01,Validade,alta,"38 alunos com G3 igual a 0, G1 maior que 0 e zero faltas","regras N1 e N4, 38 linhas","Manter como reprovado, pois vale o critério oficial. Métricas recalculadas sem eles para conferir.",Curador
+INC-02,Validade,média,13 alunos com G2 igual a 0 e G1 maior que 0,"regra N2, 13 linhas",Manter as linhas. G2 não entra no modelo proposto.,Curador
+INC-03,Metadados,média,"failures usa o código 3, que a documentação não prevê","regra N3, 16 linhas",Ler 3 como três ou mais e corrigir o dicionário.,Curador
+INC-04,Vazamento,alta,G2 só existe depois da decisão e absences não informa o período da contagem,dicionário da UCI,Fora das features da proposta.,Cientista de dados
+INC-05,Privacidade,alta,387 de 395 alunos são únicos em 13 atributos e casam com a base de Português,teste de k-anonimato,O app não exibe linhas individuais e o modelo usa 2 colunas.,Encarregado
+INC-06,Formato,baixa,Separador ponto e vírgula e G1 e G2 entre aspas,leitura do CSV,Leitor detecta o separador e converte as notas para inteiro.,Curador
+INC-07,Validade,baixa,"Faltas acima de 40 em 3 alunos, dentro do domínio documentado",distribuição de absences,Manter. A coluna não entra no modelo.,Curador

@@ -1,0 +1,20 @@
+[theme]
+base = "light"
+primaryColor = "#14523F"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EEF3F0"
+textColor = "#24302B"
+headingFont = "'Century Schoolbook', C059, 'TeX Gyre Schola', Georgia, serif"
+font = "sans-serif"
+baseRadius = "0.3rem"
+borderColor = "#C9D6CF"
+chartCategoricalColors = ["#00855A", "#C98F00", "#2F6DB5", "#C22F48", "#7A4FA3"]
+
+[theme.sidebar]
+backgroundColor = "#14523F"
+secondaryBackgroundColor = "#1D6650"
+textColor = "#FFFFFF"
+primaryColor = "#F2C230"
+
+[client]
+toolbarMode = "minimal"

@@ -1,0 +1,34 @@
+﻿coluna,tipo,descricao,dominio,sugestao,classificacao,justificativa,alterada
+school,object,Escola do aluno,"GP, MS",Interno,Pessoal,"art. 5º, I. Só duas escolas, reduz o universo na reidentificação",True
+sex,object,Sexo do aluno,"F, M",Pessoal,Pessoal,"art. 5º, I. Não está na lista do inciso II, mas exige auditoria de viés (art. 6º, IX)",False
+age,int64,Idade em anos,15 a 22,Pessoal,Pessoal,"art. 5º, I. Quase-identificador e revela menor de idade (art. 14)",False
+address,object,Moradia urbana ou rural,"U, R",Pessoal,Pessoal,"art. 5º, I. Localização aproximada, quase-identificador",False
+famsize,object,Tamanho da família,"LE3, GT3",Interno,Pessoal,"art. 5º, I. Dado da família que ajuda a identificar o aluno",True
+Pstatus,object,Pais moram juntos ou separados,"T, A",Interno,Pessoal,"art. 5º, I. Intimidade familiar, fora da lista do inciso II",True
+Medu,int64,Escolaridade da mãe,0 a 4,Interno,Pessoal,"art. 5º, I. Dado da família que ajuda a identificar o aluno",True
+Fedu,int64,Escolaridade do pai,0 a 4,Interno,Pessoal,"art. 5º, I. Dado da família que ajuda a identificar o aluno",True
+Mjob,object,Profissão da mãe,5 categorias,Interno,Pessoal,"art. 5º, I. Dado da família que ajuda a identificar o aluno",True
+Fjob,object,Profissão do pai,5 categorias,Interno,Pessoal,"art. 5º, I. Dado da família que ajuda a identificar o aluno",True
+reason,object,Motivo da escolha da escola,4 categorias,Interno,Pessoal,"art. 5º, I. Opinião declarada por aluno identificável",True
+guardian,object,Responsável pelo aluno,"mother, father, other",Pessoal,Pessoal,"art. 5º, I. Terceiro ligado ao aluno",False
+traveltime,int64,Tempo de casa até a escola,1 a 4,Interno,Pessoal,"art. 5º, I. Localização indireta",True
+studytime,int64,Horas de estudo por semana,1 a 4,Interno,Pessoal,"art. 5º, I. Hábito declarado por aluno identificável",True
+failures,int64,Reprovações anteriores,"0 a 3 no arquivo, 0, 1, 2 ou 4 na documentação",Interno,Pessoal,"art. 5º, I. Registro escolar de aluno identificável",True
+schoolsup,object,Apoio extra da escola,"yes, no",Interno,Pessoal,"art. 5º, I. Pode sugerir necessidade especial, tratar com cautela",True
+famsup,object,Apoio da família nos estudos,"yes, no",Interno,Pessoal,"art. 5º, I. Dado da família que ajuda a identificar o aluno",True
+paid,object,Aulas pagas de Matemática,"yes, no",Interno,Pessoal,"art. 5º, I. Indica condição econômica",True
+activities,object,Atividades extracurriculares,"yes, no",Interno,Pessoal,"art. 5º, I. Hábito declarado por aluno identificável",True
+nursery,object,Frequentou a pré-escola,"yes, no",Interno,Pessoal,"art. 5º, I. Histórico do aluno, entra na chave de junção da UCI",True
+higher,object,Quer cursar ensino superior,"yes, no",Interno,Pessoal,"art. 5º, I. Plano pessoal do aluno",True
+internet,object,Internet em casa,"yes, no",Interno,Pessoal,"art. 5º, I. Indica condição econômica",True
+romantic,object,Está em um relacionamento,"yes, no",Interno,Pessoal sensível,"art. 5º, II, por precaução. Pode revelar a vida afetiva e sexual de adolescente (art. 11, § 1º)",True
+famrel,int64,Qualidade das relações familiares,1 a 5,Interno,Pessoal,"art. 5º, I. Intimidade familiar, fora da lista do inciso II",True
+freetime,int64,Tempo livre após a escola,1 a 5,Interno,Pessoal,"art. 5º, I. Hábito declarado por aluno identificável",True
+goout,int64,Frequência com que sai com amigos,1 a 5,Interno,Pessoal,"art. 5º, I. Hábito declarado por aluno identificável",True
+Dalc,int64,Consumo de álcool em dia útil,1 a 5,Interno,Pessoal sensível,"art. 5º, II. Consumo de álcool por menor revela dado de saúde (art. 11, § 1º)",True
+Walc,int64,Consumo de álcool no fim de semana,1 a 5,Interno,Pessoal sensível,"art. 5º, II. Consumo de álcool por menor revela dado de saúde (art. 11, § 1º)",True
+health,int64,Estado de saúde declarado,1 a 5,Pessoal sensível,Pessoal sensível,"art. 5º, II. Dado referente à saúde",False
+absences,int64,Número de faltas,0 a 93,Interno,Pessoal,"art. 5º, I. Registro escolar de aluno identificável",True
+G1,int64,Nota do 1º período,0 a 20,Interno,Pessoal,"art. 5º, I. Registro escolar de aluno identificável",True
+G2,int64,Nota do 2º período,0 a 20,Interno,Pessoal,"art. 5º, I. Registro escolar de aluno identificável",True
+G3,int64,"Nota final, origem do alvo",0 a 20,Interno,Pessoal,"art. 5º, I. Registro escolar de aluno identificável",True

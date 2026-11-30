@@ -1,0 +1,56 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm,top=2cm,bottom=2cm]{geometry}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{6pt}
+\pagestyle{empty}
+\begin{document}
+\begin{center}
+{\large\bfseries Laboratório 7. Modelos de ML, Streamlit e Governança de Dados}\\[2pt]
+Relatório · Tópicos em Ciência de Dados\\[1pt]
+Erick Bonruque · Profa. Arlete Teresinha Beuren · 2026
+\end{center}
+
+Base Student Performance (UCI, Portugal), arquivo \texttt{student-mat.csv}, 395 alunos e alvo aprovado ($G3 \ge 10$). Os números vêm do notebook \texttt{Lab7\_Governanca\_Erick\_Bonruque.ipynb}.
+
+\textbf{1. Proveniência.} Cortez e Silva coletaram os dados em duas escolas públicas do Alentejo no ano letivo 2005-2006. Responderam 788 alunos e 111 respostas saíram por falta de identificação, o que mostra que a coleta era identificada. Essa etapa está no artigo e não no arquivo. A licença CC BY 4.0 permite o uso com atribuição, mas não dispensa a LGPD. Oferecer apoio é compatível com a finalidade original (art. 6º, I). Punir ou classificar alunos não é.
+
+\textbf{2. Classificação.} A sugestão inicial do app olha só o nome da coluna e deixa 28 das 33 como Interno. Na revisão nenhuma ficou como Interno, porque toda linha descreve um aluno (art. 5º, I), e 284 dos 395 tinham menos de 18 anos (art. 14). Saúde, álcool e relacionamento viraram Pessoal sensível (art. 5º, II), este último por precaução. Não há identificador direto, mas 387 alunos são únicos em 13 atributos, os mesmos que o script da UCI usa para casar a base com a de Português. A política por coluna não enxerga essa combinação.
+
+\textbf{3. Qualidade.} O índice é 99,4\% (completude, unicidade e consistência 100\%, validade 97,7\%). Ele esconde 38 alunos com nota final zero, nota positiva no 1º período e nenhuma falta, sinal de abandono ou ausência na prova. Se forem ausentes disfarçados, a completude de G3 cai para 90,4\%. Mantive as linhas como reprovados e refiz as métricas sem elas. O F1 no teste foi de 0,854 para 0,855. As seis regras novas e os sete incidentes, com decisão e responsável, estão no app e em \texttt{docs/}.
+
+\textbf{4. A acurácia engana.} Chutar aprovado para todos dá acurácia 0,672 e F1 0,804 sem achar nenhum dos 39 reprovados do teste. O F1 da classe majoritária também engana. Por isso acompanho o recall dos reprovados e a ROC-AUC.
+
+\textbf{5. Minimização e utilidade.} Regressão Logística, divisão 70/30 estratificada, seed 42.
+
+\begin{center}\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Cenário & Colunas & F1 (CV) & F1 teste & Recall reprov. & ROC-AUC & Únicos\\
+\midrule
+A. Todas as colunas & 32 & 0,919 & 0,915 & 0,923 & 0,958 & 100\%\\
+B. Política ligada & 28 & 0,920 & 0,895 & 0,897 & 0,961 & 100\%\\
+C. Só o que existe no 1º período & 26 & 0,869 & 0,857 & 0,795 & 0,884 & 100\%\\
+D. G1 e failures & 2 & 0,898 & 0,854 & 0,744 & 0,893 & 2,3\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Ligar a política não reduz a validação. A perda vem de tirar G2 e absences, porque G2 só existe depois da decisão e a documentação não diz de que período são as faltas. Dentro do que existe no 1º período, os cinco modelos validam melhor com 2 colunas do que com 26. As outras 24 não justificam o risco (art. 6º, III).
+
+\textbf{6. Modelo proposto.} Regressão Logística com G1 e failures. O recall dos reprovados é 0,744, com IC 95\% de 0,605 a 0,878. A regra sem modelo ($G1 < 10$) acha 33 dos 39 reprovados, contra 29 do modelo, com F1 de 0,846 e 0,854. A amostra não permite dizer que o modelo é melhor, e essa comparação vira condição do piloto. O recall por sexo e escola fica entre 0,74 e 0,80, mas a escola MS tem só 5 reprovados no teste, o que não prova ausência de viés.
+
+\textbf{7. Monitoramento.} Com G1 um desvio acima, o PSI vai a 1,09 e o F1 cai só para 0,821, enquanto o recall dos reprovados desaba para 0,103. A política usa os dois sinais. O PSI é medido a cada fechamento do 1º período e o recall uma vez por ano. Entre 0,10 e 0,25 o curador avisa o proprietário e a causa é revista em 15 dias. Acima de 0,25, ou com recall abaixo de 0,60, as previsões são suspensas e o comitê é avisado. Uso 5 faixas porque, com 276 e 119 linhas, 10 faixas dão PSI 0,176 em G1 sem mudança nenhuma.
+
+\textbf{8. Reprodutibilidade.} Cada experimento guarda o hash dos dados, as features, os parâmetros, a seed e as versões das bibliotecas. O registro está em \texttt{experimentos/v1.0} em JSON, CSV e Parquet.
+
+\textbf{9. Pedido.} Aprovar com condições. Usar só G1 e failures, revisão humana de cada caso (art. 20), RIPD assinado antes do piloto, piloto de um ano com dados novos comparado com a regra $G1 < 10$ e suspensão automática pelos limiares acima. Faltam encarregado nomeado, RIPD assinado e login por papel (9 de 12 itens do checklist).
+
+{\small\textbf{Fontes.} CORTEZ; SILVA. FUBUTEC 2008, p. 5 a 12. UCI, DOI 10.24432/C5TG7T. Lei 13.709/2018. Enunciado CD/ANPD nº 1/2023. DAMA-DMBOK, 2. ed.}
+\end{document}
