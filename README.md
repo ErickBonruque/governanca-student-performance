@@ -4,6 +4,8 @@ Laboratório 7 de Tópicos em Ciência de Dados (UTFPR), profa. Arlete Teresinha
 
 App Streamlit que cataloga a base Student Performance (UCI), mede a qualidade, compara cinco modelos, rastreia a linhagem, simula drift e gera o Model Card.
 
+**App publicado em [governanca-student.streamlit.app](https://governanca-student.streamlit.app/)**
+
 ## Como rodar
 ```bash
 git clone https://github.com/ErickBonruque/governanca-student-performance.git
@@ -14,6 +16,8 @@ streamlit run streamlit_app.py
 Testes com `pip install pytest` e `pytest`.
 
 ## Publicar no Streamlit Community Cloud
+O app já está publicado em https://governanca-student.streamlit.app/. Para publicar uma cópia, siga os passos abaixo.
+
 1. Em share.streamlit.io, entre com a conta do GitHub e escolha **Create app**.
 2. Use o repositório `ErickBonruque/governanca-student-performance`, a branch `main` e o arquivo `streamlit_app.py`.
 3. Em **Advanced settings**, escolha Python 3.12 e publique.
