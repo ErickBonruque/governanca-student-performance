@@ -1,14 +1,34 @@
+[server]
+enableStaticServing = true
+
 [theme]
 base = "light"
 primaryColor = "#14523F"
 backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#EEF3F0"
 textColor = "#24302B"
-headingFont = "'Century Schoolbook', C059, 'TeX Gyre Schola', Georgia, serif"
-font = "sans-serif"
-baseRadius = "0.3rem"
+font = "Nunito, sans-serif"
+headingFont = "Nunito, sans-serif"
+baseFontSize = 17
+headingFontWeights = [800, 750, 700]
+headingFontSizes = ["2.6rem", "1.75rem", "1.35rem"]
+metricValueFontSize = "2.2rem"
+metricValueFontWeight = 750
+baseRadius = "0.6rem"
 borderColor = "#C9D6CF"
 chartCategoricalColors = ["#00855A", "#C98F00", "#2F6DB5", "#C22F48", "#7A4FA3"]
+
+[[theme.fontFaces]]
+family = "Nunito"
+url = "app/static/Nunito.woff2"
+weight = "200 1000"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Nunito"
+url = "app/static/Nunito-Italic.woff2"
+weight = "200 1000"
+style = "italic"
 
 [theme.sidebar]
 backgroundColor = "#14523F"

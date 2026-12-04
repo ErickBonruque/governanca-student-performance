@@ -39,6 +39,7 @@ Rodadas de um CSV enviado não são gravadas no registro, porque ele é comparti
 | `relatorio/` | Relatório em LaTeX e PDF |
 | `apresentacao/` | Slides do pedido ao comitê |
 | `evidencias/` | Capturas das telas do app |
+| `static/` | Fonte Nunito servida pelo app (SIL Open Font License) |
 
 ## Dados
 Cortez, P. e Silva, A. (2008). Using Data Mining to Predict Secondary School Student Performance. FUBUTEC 2008, p. 5 a 12. UCI Machine Learning Repository, DOI 10.24432/C5TG7T, licença CC BY 4.0.

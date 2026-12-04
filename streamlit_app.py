@@ -4,6 +4,7 @@ import json
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+import plotly.io as pio
 import streamlit as st
 from sklearn.metrics import roc_curve
 
@@ -42,6 +43,9 @@ def ler_upload(conteudo):
 def treinar(_X, _y, chave, nomes, teste, cv):
     return modelos.treinar(_X, _y, list(nomes), teste, cv)
 
+
+pio.templates["br"] = go.layout.Template(layout=dict(separators=",.", font=dict(family="Nunito, sans-serif")))
+pio.templates.default = "br"
 
 st.markdown("""<style>
 [data-testid="stSidebar"] [data-baseweb="tag"] * {color: #0E3B2D !important; fill: #0E3B2D !important;}
@@ -138,6 +142,14 @@ a_cat, a_qua, a_mod, a_lin, a_mon, a_card = st.tabs([
     "Monitoramento (drift)", "Model Card & Políticas"])
 
 with a_cat:
+    with st.expander("Como ler esta aba"):
+        st.markdown(
+            "1. **Proprietário e curador.** Quem decide o uso dos dados e quem cuida deles no dia a dia.\n"
+            "2. **Ficha de proveniência.** De onde os dados vieram, para quê, sob qual licença e o que já foi filtrado antes.\n"
+            "3. **Dicionário de dados.** Uma linha por coluna. A coluna sugestao é um palpite pelo nome. "
+            "A coluna classificacao é a decisão revisada, e dá para trocar com dois cliques. "
+            "O que estiver como Pessoal sensível ou Identificador é bloqueado no modelo quando a política está ligada.\n"
+            "4. **Glossário.** O significado dos termos do negócio, como aprovado, G1 e failures.")
     c1, c2 = st.columns(2)
     proprietario = c1.text_input("Proprietário dos dados", "Direção pedagógica (papel simulado)", key="proprietario")
     curador = c2.text_input("Curador dos dados", "Erick Bonruque", key="curador")
@@ -171,6 +183,13 @@ with a_cat:
         st.table(pd.DataFrame(glossario.items(), columns=["Termo", "Definição"]).set_index("Termo"))
 
 with a_qua:
+    with st.expander("Como ler esta aba"):
+        st.markdown(
+            "1. **Os cinco números do topo.** Completude (está preenchido?), unicidade (tem linha repetida?), "
+            "validade (o valor respeita as regras?) e consistência (o mesmo valor é escrito sempre igual?). O índice é a média.\n"
+            "2. **Regras de validade.** As de domínio conferem faixas, como nota de 0 a 20. As novas (N1 a N6) procuram combinações estranhas. "
+            "A barra mostra quanto da base passa em cada regra.\n"
+            "3. **Log de incidentes.** Cada problema achado, a decisão tomada e quem responde.")
     q = qualidade.indice(df, nome_base)
     cols = st.columns(5)
     cols[0].metric("Índice de qualidade", pct(q["indice"]))
@@ -206,68 +225,167 @@ with a_qua:
 with a_mod:
     if len([m for m in escolhidos if m != modelos.REFERENCIA]) < 4:
         st.warning("O laboratório pede pelo menos quatro modelos.")
+    pos, neg = base.rotulos[1], base.rotulos[0]
     maioria = max(y.mean(), 1 - y.mean())
-    st.markdown(f"Alvo **{base.regra_alvo}**. Classe 1 é **{base.rotulos[1]}** e classe 0 é **{base.rotulos[0]}**. "
+    st.markdown(f"Alvo **{base.regra_alvo}**. Classe 1 é **{pos}** e classe 0 é **{neg}**. "
                 f"Chutar sempre a classe mais comum já acerta **{pct(maioria)}**, por isso a acurácia sozinha engana.")
+    with st.expander("Como ler esta aba"):
+        st.markdown(
+            f"1. **Qual modelo escolher.** Cada barra é o F1 médio em 5 rodadas feitas só com os dados de treino. "
+            f"O tracinho preto mostra quanto ele variou entre as rodadas. Barras com tracinhos que se cruzam estão, na prática, empatadas.\n"
+            f"2. **O que o escolhido faz com os alunos do teste.** Os mesmos números em pessoas. "
+            f"Quantos {neg}s ele encontrou, quantos passaram batido e quantos alarmes falsos deu.\n"
+            f"3. **Tabela completa.** Todas as métricas pedidas no enunciado, para conferir.\n"
+            f"4. **Minimização × utilidade.** O mesmo modelo com cada vez menos colunas. Se o F1 não cai, as colunas tiradas não fazem falta.")
+
+    reais = [m for m in res if m != modelos.REFERENCIA]
+    st.subheader("1. Qual modelo escolher")
+    if usar_cv and reais:
+        esc = tab_m.loc[reais, ["f1_cv", "f1_cv_dp"]].sort_values("f1_cv").reset_index(names="Modelo")
+        fig = go.Figure(go.Bar(
+            x=esc["f1_cv"], y=esc["Modelo"] + "  " + esc["f1_cv"].map(br), orientation="h", marker_color=["#00855A" if m == melhor else "#B9C7C0" for m in esc["Modelo"]],
+            error_x=dict(type="data", array=esc["f1_cv_dp"], color="#24302B", thickness=1.5, width=6),
+            hovertemplate="%{y}<br>F1 médio %{x:.3f}<extra></extra>"))
+        p1 = res[reais[0]].y_treino.mean()
+        ref = 2 * p1 / (1 + p1)  # F1 de chutar a classe 1 para todos
+        fig.add_vline(x=ref, line_dash="dot", line_color="#C22F48",
+                      annotation_text=f"chutar {pos} para todos ({br(ref)})", annotation_position="top")
+        lo = max(0, min(esc["f1_cv"].min() - esc["f1_cv_dp"].max(), ref) - 0.03)
+        fig.update_layout(xaxis=dict(range=[lo, 1], title="F1 na validação cruzada"), yaxis=dict(title=None, tickfont=dict(size=15)),
+                          height=110 + 48 * len(esc), margin=dict(t=40, b=40, l=10, r=10), showlegend=False)
+        st.plotly_chart(fig, key="escolha")
+        st.caption(f"Em verde, o escolhido: **{melhor}**. A escolha usa só o treino. O teste fica guardado para a conta final.")
+    else:
+        st.caption(f"Sem validação cruzada, a escolha usa o teste e fica otimista. Escolhido: **{melhor}**.")
+
+    st.subheader(f"2. O que o modelo escolhido faz com os {tam['teste']} alunos do teste")
+    r = res[melhor]
+    pred = r.pipeline.predict(r.X_teste)
+    yt = r.y_teste.to_numpy()
+    achados, perdidos = int(((yt == 0) & (pred == 0)).sum()), int(((yt == 0) & (pred == 1)).sum())
+    falsos, liberados = int(((yt == 1) & (pred == 0)).sum()), int(((yt == 1) & (pred == 1)).sum())
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric(f"{neg.capitalize()}s encontrados", f"{achados} de {achados + perdidos}",
+              help=f"Recall da classe {neg}. É o número que mais importa para oferecer apoio.")
+    c2.metric("Passaram batido", perdidos, help=f"Eram {neg}s e o modelo disse {pos}.")
+    c3.metric("Alarmes falsos", falsos, help=f"Eram {pos}s e o modelo marcou como risco.")
+    c4.metric(f"{pos.capitalize()}s liberados", f"{liberados} de {liberados + falsos}")
+    if nome_base == "Student Performance" and "G1" in df.columns:
+        g1 = df.loc[r.X_teste.index, "G1"].to_numpy()
+        ra, rf = int(((yt == 0) & (g1 < 10)).sum()), int(((yt == 1) & (g1 < 10)).sum())
+        comp = pd.DataFrame({"Reprovados encontrados": [achados, ra], "Alarmes falsos": [falsos, rf]},
+                            index=[melhor, "Regra sem modelo (G1 < 10)"])
+        st.markdown("**Comparação com a regra mais simples possível**, marcar quem tirou menos de 10 no 1º período.")
+        st.table(comp)
+        st.caption("Se a regra acha tantos reprovados quanto o modelo, o modelo precisa provar que vale a pena. "
+                   "Por isso a comparação é condição do piloto.")
+        if "G2" in features:
+            st.warning("Este modelo usa G2, a nota do 2º período, que ainda não existe no fim do 1º. "
+                       "Por isso ele parece melhor que a regra. Use o botão Usar só G1 e failures para a comparação justa.")
+
+    st.subheader("3. Tabela completa")
     tabela = tab_m.copy()
     if nome_base == "Student Performance":
-        r0 = next(iter(res.values()))
-        tabela.loc["Regra sem modelo (G1 ≥ 10)"] = modelos.regra_g1(df.loc[r0.X_teste.index], r0.y_teste)
+        tabela.loc["Regra sem modelo (G1 ≥ 10)"] = modelos.regra_g1(df.loc[r.X_teste.index], r.y_teste)
     tabela = tabela.rename(columns=NOMES)
     st.dataframe(tabela.map(lambda v: "não se aplica" if pd.isna(v) else br(v)))
-    st.caption(f"Melhor por {NOMES[criterio]}: {melhor}. Escolha feita no treino, sem olhar o teste." if usar_cv else
-               "Sem validação cruzada, a escolha usa o teste e fica otimista.")
-
-    metr = [m for m in ["acuracia", "f1", "recall_negativa", "roc_auc"] if m in tab_m]
-    longo = tab_m[metr].rename(columns=NOMES).rename_axis("Modelo").reset_index().melt("Modelo", var_name="Métrica", value_name="Valor")
-    c1, c2 = st.columns(2)
-    fig = px.bar(longo, x="Métrica", y="Valor", color="Modelo", barmode="group", color_discrete_map=CORES, range_y=[0, 1])
-    fig.update_layout(legend=dict(orientation="h", y=-0.25, title=None), bargap=0.25, bargroupgap=0.1, title="Métricas no teste")
-    fig.update_traces(hovertemplate="%{x}: %{y:.3f}")
-    c1.plotly_chart(fig, key="barras")
-    roc = go.Figure()
-    for nome, r in res.items():
-        fpr, tpr, _ = roc_curve(r.y_teste, r.proba)
-        roc.add_scatter(x=fpr, y=tpr, name=f"{nome} ({br(r.metricas['roc_auc'])})", mode="lines", line=dict(width=2, color=CORES[nome]))
-    roc.add_scatter(x=[0, 1], y=[0, 1], name="Acaso", mode="lines", line=dict(dash="dot", color="#8A948F", width=1))
-    roc.update_layout(title="Curvas ROC", xaxis_title="Falsos positivos", yaxis_title="Verdadeiros positivos",
-                      legend=dict(orientation="h", y=-0.25))
-    c2.plotly_chart(roc, key="roc")
+    if len(reais) > 1 and tab_m.loc[reais, "f1"].round(6).nunique() == 1:
+        st.info("Todos os modelos tiveram o mesmo F1 no teste porque fizeram as mesmas previsões. "
+                "Com poucas colunas isso é comum. A escolha fica pela validação cruzada, no gráfico 1.")
+    with st.expander("O que é cada métrica"):
+        st.markdown(
+            f"- **Acurácia.** Proporção de acertos. Engana quando uma classe é bem maior que a outra.\n"
+            f"- **Precisão, Recall e F1.** Calculados para a classe {pos}. Precisão é quanto do que o modelo chamou de {pos} estava certo. "
+            f"Recall é quantos {pos}s ele reconheceu. F1 junta os dois num número só.\n"
+            f"- **Recall da classe 0.** Dos {neg}s de verdade, quantos o modelo encontrou. É o que interessa para oferecer apoio.\n"
+            f"- **ROC-AUC.** Chance de o modelo dar nota de risco maior a um {neg} do que a um {pos}. 0,5 é sorte e 1 é perfeito.\n"
+            f"- **F1 (CV 5 folds) e Desvio.** O F1 médio nas 5 rodadas do treino e quanto ele variou. É o que decide o escolhido.")
+    with st.expander("Curvas ROC"):
+        st.caption("Quanto mais a curva encosta no canto de cima à esquerda, melhor o modelo separa as duas classes. "
+                   "A linha pontilhada é o acaso. Curvas que se sobrepõem indicam modelos parecidos.")
+        roc = go.Figure()
+        for nome, rr in res.items():
+            fpr, tpr, _ = roc_curve(rr.y_teste, rr.proba)
+            roc.add_scatter(x=fpr, y=tpr, name=f"{nome} ({br(rr.metricas['roc_auc'])})", mode="lines",
+                            line=dict(width=3 if nome == melhor else 1.5, color=CORES[nome]))
+        roc.add_scatter(x=[0, 1], y=[0, 1], name="Acaso", mode="lines", line=dict(dash="dot", color="#8A948F", width=1))
+        roc.update_layout(xaxis_title="Alarmes falsos (proporção)", yaxis_title="Acertos (proporção)",
+                          legend=dict(orientation="h", y=-0.25), height=480)
+        st.plotly_chart(roc, key="roc")
 
     st.subheader("Features usadas e removidas")
     k = privacidade.k_anonimato(df, features)
     c1, c2, c3 = st.columns(3)
     c1.metric("Colunas usadas", len(features))
-    c2.metric("Registros únicos nessas colunas", pct(k["pct_unicos"]))
-    c3.metric("k-anonimato", k["k"])
+    c2.metric("Registros únicos nessas colunas", pct(k["pct_unicos"]),
+              help="Alunos que ficam sozinhos na combinação dessas colunas, ou seja, que daria para reconhecer.")
+    c3.metric("k-anonimato", k["k"], help="Tamanho do menor grupo de alunos iguais nessas colunas. 1 quer dizer que há aluno único.")
     st.markdown(f"**Usadas.** {', '.join(features)}  \n**Bloqueadas pela política.** {', '.join(bloqueadas) or 'nenhuma'}  \n"
                 f"**Removidas manualmente.** {', '.join(removidas) or 'nenhuma'}")
 
     if nome_base == "Student Performance":
-        st.subheader("Minimização × utilidade")
-        st.caption("Regressão Logística, mesma divisão. O cenário C tira G2 e absences, que não existem ou não são confiáveis na hora da decisão.")
+        st.subheader("4. Minimização × utilidade")
+        st.caption("Regressão Logística, mesma divisão. Cada linha usa menos colunas que a anterior. "
+                   "O cenário C tira G2 e absences, que não existem ou não são confiáveis na hora da decisão. "
+                   "Compare o F1 (CV) com a coluna Alunos únicos. Menos colunas quase não muda o F1 e derruba o risco.")
         linhas = []
         sensiveis = [c for c in catalogo.bloqueadas(dic, True) if c != base.alvo]
         for nome, cols_c in modelos.cenarios(df, sensiveis).items():
-            r = treinar(df[cols_c], y, (nome_base, hash_dados, n, tuple(cols_c)), ("Regressão Logística",), teste, True)["Regressão Logística"].metricas
-            linhas.append((nome, len(cols_c), r["f1_cv"], r["f1"], r["recall_negativa"], r["roc_auc"],
+            m = treinar(df[cols_c], y, (nome_base, hash_dados, n, tuple(cols_c)), ("Regressão Logística",), teste, True)["Regressão Logística"].metricas
+            linhas.append((nome, len(cols_c), m["f1_cv"], m["f1"], m["recall_negativa"], m["roc_auc"],
                            privacidade.k_anonimato(df, cols_c)["pct_unicos"]))
         cen = pd.DataFrame(linhas, columns=["Cenário", "Colunas", "F1 (CV)", "F1 teste", "Recall reprovados", "ROC-AUC", "Alunos únicos"]).set_index("Cenário")
         st.dataframe(cen.style.format({"F1 (CV)": br, "F1 teste": br, "Recall reprovados": br, "ROC-AUC": br, "Alunos únicos": pct}))
 
 with a_lin:
-    st.subheader("Linhagem")
+    st.markdown("**Linhagem** é o caminho que os dados fazem do arquivo original até o modelo, passo a passo. "
+                "**Versionamento** é guardar o suficiente para refazer exatamente o mesmo resultado depois.")
+    with st.expander("Como ler esta aba"):
+        st.markdown(
+            "1. **O caminho dos dados.** O desenho mostra quantas linhas e colunas sobram depois de cada etapa. "
+            "Mexa na barra lateral (política, remoção de colunas) e veja o desenho mudar.\n"
+            "2. **Impressão digital.** O sha256 é um código calculado a partir dos dados. Se um único valor mudar, o código muda inteiro. "
+            "É assim que se prova qual versão dos dados gerou um resultado.\n"
+            "3. **Registro de experimentos.** Cada linha é um modelo treinado numa configuração. "
+            "O botão grava a rodada atual. Se a configuração já existe, nada é duplicado.")
     origem = dados.RAIZ / "dados" / "student-mat.csv"
     h = dados.hash_arquivo(origem) if nome_base == "Student Performance" else hash_dados
-    st.dataframe(linhagem.etapas(base, df, bloqueadas, removidas, features, tam["treino"], tam["teste"], h), hide_index=True,
-                 column_config={"transformação": st.column_config.TextColumn("transformação", width="large")})
-    st.subheader("Versão dos dados e do ambiente")
-    st.json({"sha256_dados": hash_dados, "sha256_arquivo": h, "seed": dados.SEED, "teste": teste, "amostra": n, **linhagem.ambiente()})
+    et = linhagem.etapas(base, df, bloqueadas, removidas, features, tam["treino"], tam["teste"], h)
 
-    st.subheader("Registro de experimentos")
+    st.subheader("1. O caminho dos dados")
+    _, c0 = df.shape
+    passos = [("Arquivo original", f"{n} linhas, {c0} colunas"),
+              ("Alvo separado", f"{base.regra_alvo}, sobram {c0 - 1}"),
+              ("Política", f"tira {len(bloqueadas)}, sobram {c0 - 1 - len(bloqueadas)}"),
+              ("Minimização", f"tira {len(removidas)}, sobram {len(features)}"),
+              ("Divisão", f"{tam['treino']} treino, {tam['teste']} teste"),
+              (f"{len(escolhidos)} modelos", "pipeline ajustado só no treino")]
+    nos = [f'n{i} [label=<<b>{a}</b><br/><font point-size="12">{b}</font>>{", fillcolor=\"#14523F\", fontcolor=white" if i == len(passos) - 1 else ""}];'
+           for i, (a, b) in enumerate(passos)]
+    st.graphviz_chart(
+        "digraph { rankdir=LR; bgcolor=transparent; nodesep=0.2; ranksep=0.25; "
+        'node [shape=box, style="rounded,filled", fillcolor="#EEF3F0", color="#C9D6CF", fontname="Nunito", fontsize=15, margin="0.15,0.08"]; '
+        'edge [color="#5B6A63", arrowsize=0.7]; ' + " ".join(nos) + " " + " -> ".join(f"n{i}" for i in range(len(passos))) + "; }")
+    st.dataframe(et, hide_index=True, column_config={
+        "transformação": st.column_config.TextColumn("o que acontece", width="large"),
+        "controle": st.column_config.TextColumn("por que importa")})
+
+    st.subheader("2. Versão dos dados e do ambiente")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Impressão digital dos dados", hash_dados[:10], help="sha256 da tabela usada, depois da leitura e da amostra.")
+    c2.metric("Seed", dados.SEED, help="Número que fixa os sorteios. Com a mesma seed, a divisão treino e teste se repete.")
+    c3.metric("Teste", pct(teste, 0))
+    c4.metric("Amostra", n)
+    amb = linhagem.ambiente()
+    st.caption(f"Python {amb['python']}, scikit-learn {amb['scikit-learn']}, pandas {amb['pandas']}. "
+               f"O sha256 do arquivo original é `{h[:16]}`. Com esses dados, a mesma seed e as mesmas versões, o resultado se repete.")
+    with st.expander("Ver tudo em JSON"):
+        st.json({"sha256_dados": hash_dados, "sha256_arquivo": h, "seed": dados.SEED, "teste": teste, "amostra": n, **amb})
+
+    st.subheader("3. Registro de experimentos")
     exps = [dict(base=base.nome, hash_dados=dados.hash_df(df), amostra=n, modelo=k, features=features, removidas=bloqueadas + removidas,
-                 politica=politica, parametros=r.pipeline.named_steps["modelo"].get_params(), seed=dados.SEED,
-                 teste=teste, metricas=r.metricas) for k, r in res.items()]
+                 politica=politica, parametros=rr.pipeline.named_steps["modelo"].get_params(), seed=dados.SEED,
+                 teste=teste, metricas=rr.metricas) for k, rr in res.items()]
     if nome_base == ENVIAR:
         st.info("Rodadas de CSV enviado não são gravadas no registro. Ele é compartilhado e outros visitantes "
                 "veriam o nome do arquivo e as colunas. Baixe a rodada para guardar.")
@@ -284,8 +402,16 @@ with a_lin:
     regs = linhagem.ler(PASTA)
     if regs:
         t = linhagem.tabela(regs)
-        st.write(f"{len(regs)} experimentos em `experimentos/{VERSAO}`. Configuração repetida não gera registro novo.")
-        st.dataframe(t[["id", "criado_em", "modelo", "n_features", "f1", "f1_cv", "recall_negativa", "roc_auc", "hash_dados", "seed"]], hide_index=True)
+        st.write(f"{len(regs)} experimentos em `experimentos/{VERSAO}`. O id sai dos dados, das colunas, dos parâmetros, "
+                 "da seed e do tamanho do teste. Mesma configuração gera o mesmo id, por isso não duplica.")
+        vis = t[["id", "criado_em", "modelo", "n_features", "f1_cv", "f1", "recall_negativa", "roc_auc", "hash_dados", "seed"]].copy()
+        vis["criado_em"] = vis["criado_em"].str[:16].str.replace("T", " ")
+        vis["hash_dados"] = vis["hash_dados"].str[:10]
+        num = st.column_config.NumberColumn
+        st.dataframe(vis, hide_index=True, column_config={
+            "criado_em": "quando (UTC)", "n_features": "colunas", "f1_cv": num("F1 (CV)", format="%.3f"),
+            "f1": num("F1 teste", format="%.3f"), "recall_negativa": num("recall reprovados", format="%.3f"),
+            "roc_auc": num("ROC-AUC", format="%.3f"), "hash_dados": "dados (sha256)"})
         c1, c2 = st.columns(2)
         c1.download_button("Baixar registro (.csv)", t.to_csv(index=False).encode("utf-8-sig"), "registro_experimentos.csv")
         arq_json = PASTA / linhagem.ARQUIVO
@@ -295,6 +421,14 @@ with a_lin:
 
 with a_mon:
     st.write("Desloque uma variável para simular uma turma nova e veja o PSI e o desempenho.")
+    with st.expander("Como ler esta aba"):
+        st.markdown(
+            "1. **Deslocamento.** Soma desvios-padrão à variável escolhida nos alunos do teste, como se chegasse uma turma diferente.\n"
+            "2. **PSI.** Mede o quanto a distribuição mudou em relação ao treino. Abaixo de 0,10 está estável, "
+            "de 0,10 a 0,25 pede atenção e acima de 0,25 é mudança significativa.\n"
+            "3. **F1 e recall em produção.** Como o modelo se sai na turma deslocada. A setinha mostra a diferença para a turma original. "
+            "Repare que o F1 pode quase não mudar enquanto o recall dos reprovados despenca.\n"
+            "4. **Política de monitoramento.** O que acontece em cada faixa de PSI e quem é avisado.")
     c1, c2, c3 = st.columns(3)
     mod_d = c1.selectbox("Modelo", escolhidos, index=escolhidos.index(melhor), key="drift_mod")
     var = c2.selectbox("Variável", features, index=features.index("G1") if "G1" in features else 0, key="drift_var")
@@ -323,6 +457,7 @@ with a_mon:
                  text=ordem["PSI em produção"].map(br), category_orders={"feature": ordem["feature"].tolist()[::-1]})
     for x in (monitoramento.LIMIAR_ATENCAO, monitoramento.LIMIAR_MUDANCA):
         fig.add_vline(x=x, line_dash="dot", line_color="#24302B")
+    fig.update_traces(textposition="outside", textfont_size=13, cliponaxis=False)
     fig.update_layout(xaxis_range=[0, max(0.3, ordem["PSI em produção"].max() * 1.08)], yaxis_title=None, legend=dict(orientation="h", y=-0.2, title=None), title="PSI por feature (linhas em 0,10 e 0,25)")
     st.plotly_chart(fig, key="psi")
     with st.expander("Tabela de PSI"):
@@ -335,6 +470,13 @@ with a_mon:
     st.dataframe(politicas.MONITORAMENTO, hide_index=True)
 
 with a_card:
+    with st.expander("Como ler esta aba"):
+        st.markdown(
+            "1. **Finalidade, base legal, retenção e condições.** O texto que vai para o Model Card. Dá para editar aqui.\n"
+            "2. **Parecer do comitê.** Aprovar, aprovar com condições ou reprovar. Vai para o card.\n"
+            "3. **Matriz de acesso.** Quem pode ler, escrever e excluir cada nível de classificação.\n"
+            "4. **Checklist.** Os itens da LGPD que já têm evidência. Os pendentes explicam por que o pedido é com condições.\n"
+            "5. **Model Card.** A ficha do modelo, montada com tudo acima, pronta para baixar.")
     c1, c2 = st.columns(2)
     e_student = nome_base == "Student Performance"
     finalidade = c1.text_area("Finalidade", politicas.FINALIDADE if e_student else "", height=130)
