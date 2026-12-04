@@ -100,12 +100,35 @@ def test_remover_a_variavel_do_drift_nao_quebra():
     assert not a.exception
 
 
-def test_botao_minimo_troca_o_modelo_do_card_para_o_melhor():
+def test_chave_minimo_troca_o_modelo_do_card_para_o_melhor():
     a = AppTest.from_file("../streamlit_app.py", default_timeout=180).run()
-    a.sidebar.button[0].click().run()
+    a.sidebar.toggle(key="minimo").set_value(True).run()
     assert a.session_state["features"] == ["failures", "G1"]
     assert a.selectbox(key="card_mod").value == "Regressão Logística"
     assert a.selectbox(key="drift_mod").value == "Regressão Logística"
+
+
+def test_desligar_minimo_volta_a_remocao_de_antes():
+    a = AppTest.from_file("../streamlit_app.py", default_timeout=180).run()
+    a.sidebar.multiselect(key="remover").set_value(["G2"]).run()
+    antes = a.session_state["features"]
+    a.sidebar.toggle(key="minimo").set_value(True).run()
+    a.sidebar.toggle(key="minimo").set_value(False).run()
+    assert not a.exception
+    assert a.session_state["features"] == antes
+    assert a.sidebar.multiselect(key="remover").value == ["G2"]
+
+
+def test_minimo_ligado_segura_as_colunas_quando_a_politica_muda():
+    a = AppTest.from_file("../streamlit_app.py", default_timeout=180).run()
+    a.sidebar.toggle(key="minimo").set_value(True).run()
+    a.sidebar.toggle(key="politica").set_value(False).run()
+    assert not a.exception
+    assert a.session_state["features"] == ["failures", "G1"]
+    a.sidebar.toggle(key="politica").set_value(True).run()
+    a.sidebar.toggle(key="minimo").set_value(False).run()
+    assert not a.exception
+    assert "G2" in a.session_state["features"] and "health" not in a.session_state["features"]
 
 
 @pytest.fixture

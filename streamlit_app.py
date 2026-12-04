@@ -101,16 +101,27 @@ if chave_dic not in st.session_state:
 dic = st.session_state[chave_dic]
 bloqueadas = [c for c in catalogo.bloqueadas(dic, politica) if c != base.alvo]
 livres = [c for c in df.columns if c != base.alvo and c not in bloqueadas]
-removidas = sb.multiselect("Remover colunas (minimização)", livres, key="remover")
-if nome_base == "Student Performance":
-    sb.caption("Proposta ao comitê: remova tudo, menos G1 e failures.")
 
-    def aplicar_minimo():
-        st.session_state["remover"] = [c for c in livres if c not in modelos.MINIMO]
+
+def trocar_minimo():
+    if st.session_state["minimo"]:
+        st.session_state["remover_antes"] = st.session_state.get("remover", [])
         # Modelo da proposta, se estiver entre os selecionados
         if "Regressão Logística" in st.session_state["modelos"]:
             st.session_state["drift_mod"] = st.session_state["card_mod"] = "Regressão Logística"
-    sb.button("Usar só G1 e failures", on_click=aplicar_minimo)
+    else:
+        st.session_state["remover"] = st.session_state.pop("remover_antes", [])
+
+
+minimo = nome_base == "Student Performance" and sb.toggle(
+    "Usar só G1 e failures", key="minimo", on_change=trocar_minimo,
+    help="Proposta ao comitê. Desligue para voltar às colunas que estavam antes.")
+if minimo:
+    # Recalculado a cada rodada, para a política não devolver colunas enquanto a chave estiver ligada
+    st.session_state["remover"] = [c for c in livres if c not in modelos.MINIMO]
+removidas = sb.multiselect("Remover colunas (minimização)", livres, key="remover", disabled=minimo)
+if minimo:
+    sb.caption("Desligue Usar só G1 e failures para editar a lista.")
 features = [c for c in livres if c not in removidas]
 st.session_state["features"] = features
 
@@ -281,7 +292,7 @@ with a_mod:
                    "Por isso a comparação é condição do piloto.")
         if "G2" in features:
             st.warning("Este modelo usa G2, a nota do 2º período, que ainda não existe no fim do 1º. "
-                       "Por isso ele parece melhor que a regra. Use o botão Usar só G1 e failures para a comparação justa.")
+                       "Por isso ele parece melhor que a regra. Ligue Usar só G1 e failures na barra lateral para a comparação justa.")
 
     st.subheader("3. Tabela completa")
     tabela = tab_m.copy()
